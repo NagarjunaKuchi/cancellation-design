@@ -1,0 +1,243 @@
+{
+  "realm": "nira",
+  "enabled": true,
+  "displayName": "NIRA Cancellation (demo)",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      {
+        "name": "CAN_STOPLIST_SUBMITTER",
+        "description": "Application role"
+      },
+      {
+        "name": "CAN_LEGAL_OFFICER",
+        "description": "Application role"
+      },
+      {
+        "name": "CAN_LEGAL_SUPERVISOR",
+        "description": "Application role"
+      },
+      {
+        "name": "CAN_DISTRICT_OFFICER",
+        "description": "Application role"
+      },
+      {
+        "name": "CAN_EXECUTIVE_DIRECTOR",
+        "description": "Application role"
+      },
+      {
+        "name": "CAN_ADMIN",
+        "description": "Application role"
+      },
+      {
+        "name": "CAN_AUDITOR",
+        "description": "Application role"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "cancellation-ui",
+      "name": "Cancellation UI",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "${UI_PUBLIC_URL}/*"
+      ],
+      "webOrigins": [
+        "${UI_PUBLIC_URL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${UI_PUBLIC_URL}/*"
+      }
+    },
+    {
+      "clientId": "cancellation-service",
+      "name": "Cancellation service (user directory)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${KEYCLOAK_SERVICE_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "submitter",
+      "firstName": "Sam",
+      "lastName": "Submitter",
+      "email": "submitter@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_STOPLIST_SUBMITTER"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "legal1",
+      "firstName": "Lena",
+      "lastName": "Legal-One",
+      "email": "legal1@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_LEGAL_OFFICER"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "legal2",
+      "firstName": "Luke",
+      "lastName": "Legal-Two",
+      "email": "legal2@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_LEGAL_OFFICER"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "username": "supervisor",
+      "firstName": "Sue",
+      "lastName": "Supervisor",
+      "email": "supervisor@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_LEGAL_SUPERVISOR"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "username": "district1",
+      "firstName": "Dan",
+      "lastName": "District-One",
+      "email": "district1@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_DISTRICT_OFFICER"
+      ],
+      "attributes": {
+        "unit": [
+          "DISTRICT_1"
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "username": "director",
+      "firstName": "Eva",
+      "lastName": "Director",
+      "email": "director@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_EXECUTIVE_DIRECTOR"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "username": "admin",
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "email": "admin@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_ADMIN"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "username": "auditor",
+      "firstName": "Abe",
+      "lastName": "Auditor",
+      "email": "auditor@demo.invalid",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CAN_AUDITOR"
+      ]
+    },
+    {
+      "username": "service-account-cancellation-service",
+      "enabled": true,
+      "serviceAccountClientId": "cancellation-service",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    }
+  ]
+}

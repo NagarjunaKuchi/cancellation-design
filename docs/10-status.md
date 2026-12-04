@@ -15,7 +15,7 @@ Last updated 05-Dec-2026.
 | Keycloak directory adapter and token flow against NIRA's realm | written, never run |
 | Superset embedding, guest tokens, dashboards | written, never run; no dashboards authored |
 | UI against a live service/Keycloak; browser tests (Playwright) | not run |
-| Docker images, compose, Kubernetes manifests | written, not run (no Docker daemon or cluster available) |
+| Docker images, one-command compose stack (`deploy/up.sh`), Kubernetes manifests | written; compose file validated with `docker compose config` only; nothing built or started (no Docker daemon or cluster available) |
 | OpenAPI document | not generated |
 | Event archival job, backup/restore, DR | not built / not configured |
 | Load and performance testing | not done; no capacity claim is made |

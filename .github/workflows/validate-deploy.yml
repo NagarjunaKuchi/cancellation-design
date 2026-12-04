@@ -1,0 +1,15 @@
+name: validate-deploy
+on: [push, pull_request]
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell scripts parse
+        run: bash -n deploy/up.sh && bash -n deploy/down.sh && bash -n deploy/postgres/reporting-login.sh && bash -n deploy/postgres/10-superset-db.sh
+      - name: Compose file is valid
+        working-directory: deploy
+        env: { DB_PASSWORD: x, SUPERSET_DB_PASSWORD: x, SUPERSET_RO_PASSWORD: x, SUPERSET_SECRET_KEY: x, SUPERSET_GUEST_TOKEN_SECRET: x, SUPERSET_ADMIN_PASSWORD: x, KEYCLOAK_ADMIN_PASSWORD: x, KEYCLOAK_SERVICE_SECRET: x, DEMO_USER_PASSWORD: x }
+        run: docker compose config -q
+      - name: Generated realm and users are current
+        run: python3 tools/gen_stack_users.py /tmp/gen && diff -r /tmp/gen/keycloak deploy/keycloak

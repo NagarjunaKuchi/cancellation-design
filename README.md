@@ -8,6 +8,17 @@ Design and operations documents for the NIRA NSIS Cancellation Services portal (
 | [cancellation-ui](https://github.com/NagarjunaKuchi/cancellation-ui) | Angular 22 UI |
 | this repo | design docs, deployment files, doc generators |
 
+## Run everything with one command
+
+Requires Docker with Compose v2 and git.
+
+```bash
+cd deploy && ./up.sh      # first run: generates secrets in .env, fetches the two repos, builds, starts, waits until healthy
+./down.sh                 # stop;  ./down.sh --purge  also deletes the data
+```
+
+Starts PostgreSQL, Keycloak (realm `nira`, application roles and eight demo users imported), Apache Superset, the service and the UI; prints the URLs and the generated passwords. This is a **demo / evaluation stack**: Keycloak in dev mode over HTTP, ID-system and notification calls are log-only stubs, no dashboards are authored yet (reports stay disabled in the UI). It has not been run by the author (no Docker daemon was available), so expect to fix first-run problems; see [06 Operations](docs/06-operations.md#one-command-stack).
+
 ## Documents
 
 | # | Document | Source |

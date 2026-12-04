@@ -1,24 +1,162 @@
-# Local development only. Not production. Untested in the authoring environment (no Docker daemon).
-# Needs a Keycloak realm; set OIDC_ISSUER_URI / KEYCLOAK_* in .env (see .env.example).
+# One-command stack: PostgreSQL, Keycloak, Apache Superset, the service and the UI.  Start it with ./up.sh
+#
+# DEMO / EVALUATION ONLY: Keycloak runs in dev mode over plain HTTP, the integrations to MOSIP / ID Repository / IDA /
+# SMS / e-mail are log-only stubs, and the user directory is the static list in keycloak/static-users.env.
+# Not validated by running (the authoring environment has no Docker daemon). See ../docs/06-operations.md.
+name: nira-cancellation
+
 services:
   postgres:
     image: postgres:16
-    environment: { POSTGRES_DB: cancellation, POSTGRES_USER: cancellation, POSTGRES_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD}" }
-    volumes: [pgdata:/var/lib/postgresql/data]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U cancellation"], interval: 5s, retries: 10 }
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cancellation
+      POSTGRES_USER: cancellation
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run ./up.sh to create .env}
+      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/10-superset-db.sh:/docker-entrypoint-initdb.d/10-superset-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cancellation -d cancellation"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.0}
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8081}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"     # browsers use the public URL, the service reaches Keycloak as http://keycloak:8080
+      KC_HEALTH_ENABLED: "true"
+      # substituted into the realm import file
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?}
+      KEYCLOAK_SERVICE_SECRET: ${KEYCLOAK_SERVICE_SECRET:?}
+      UI_PUBLIC_URL: ${UI_PUBLIC_URL:-http://localhost:4200}
+    volumes:
+      - ./keycloak/nira-realm.json:/opt/keycloak/data/import/nira-realm.json:ro
+    ports: ["${KEYCLOAK_PORT:-8081}:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
   service:
-    build: ../../cancellation-service
-    depends_on: { postgres: { condition: service_healthy } }
+    build: ${SERVICE_SRC:-./src/cancellation-service}
+    image: nira/cancellation-service:local
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    env_file: [./keycloak/static-users.env]
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/cancellation
       DB_USER: cancellation
-      DB_PASSWORD: "${DB_PASSWORD}"
-      OIDC_ISSUER_URI: "${OIDC_ISSUER_URI:?set OIDC_ISSUER_URI}"
-      DIRECTORY_TYPE: "${DIRECTORY_TYPE:-static}"
-      INTEGRATION_MODE: stub
-      CORS_ORIGINS: http://localhost:4200
-    ports: ["8080:8080"]
+      DB_PASSWORD: ${DB_PASSWORD}
+      OIDC_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8081}/realms/nira
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/nira/protocol/openid-connect/certs
+      DIRECTORY_TYPE: static            # "keycloak" uses the admin API with the cancellation-service client; not verified
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: nira
+      KEYCLOAK_CLIENT_ID: cancellation-service
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_SERVICE_SECRET}
+      INTEGRATION_MODE: stub            # log-only; no real ID-system calls are made
+      CORS_ORIGINS: ${UI_PUBLIC_URL:-http://localhost:4200}
+      SUPERSET_URL: http://superset:8088
+      SUPERSET_USER: admin
+      SUPERSET_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?}
+      SUPERSET_DASHBOARDS: ${SUPERSET_DASHBOARDS:-}
+    volumes: [documents:/data/documents]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  # One-shot: after the service has migrated the schema, create the read-only login Superset uses (views only).
+  reporting-login:
+    image: postgres:16
+    depends_on:
+      service: { condition: service_healthy }
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: cancellation
+      PGDATABASE: cancellation
+      PGPASSWORD: ${DB_PASSWORD}
+      RO_PASSWORD: ${SUPERSET_RO_PASSWORD:?}
+    volumes: [./postgres/reporting-login.sh:/reporting-login.sh:ro]
+    entrypoint: ["bash", "/reporting-login.sh"]
+
+  superset-init:
+    image: ${SUPERSET_IMAGE:-apache/superset:4.1.2}
+    depends_on:
+      postgres: { condition: service_healthy }
+      reporting-login: { condition: service_completed_successfully }
+    restart: "no"
+    user: root
+    environment: &superset-env
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?}
+      GUEST_TOKEN_JWT_SECRET: ${SUPERSET_GUEST_TOKEN_SECRET:?}
+      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD}
+      CANCELLATION_RO_URI: postgresql+psycopg2://superset_ro:${SUPERSET_RO_PASSWORD}@postgres:5432/cancellation
+      UI_PUBLIC_URL: ${UI_PUBLIC_URL:-http://localhost:4200}
+    volumes: [./superset/superset_config.py:/app/pythonpath/superset_config.py:ro]
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -u
+        superset db upgrade
+        superset fab create-admin --username admin --firstname Admin --lastname Admin --email admin@demo.invalid --password "$$SUPERSET_ADMIN_PASSWORD" || echo "admin user exists or could not be created"
+        superset init
+        superset set-database-uri -d "Cancellation (read-only)" -u "$$CANCELLATION_RO_URI" || echo "WARNING: could not register the reporting database; add it in Superset (Settings > Database Connections)"
+
+  superset:
+    image: ${SUPERSET_IMAGE:-apache/superset:4.1.2}
+    restart: unless-stopped
+    depends_on:
+      superset-init: { condition: service_completed_successfully }
+    environment: *superset-env
+    volumes: [./superset/superset_config.py:/app/pythonpath/superset_config.py:ro]
+    command: ["gunicorn", "--bind", "0.0.0.0:8088", "--workers", "2", "--timeout", "120", "--limit-request-line", "0", "--limit-request-field_size", "0", "superset.app:create_app()"]
+    ports: ["${SUPERSET_PORT:-8088}:8088"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8088/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
   ui:
-    build: ../../cancellation-ui
-    ports: ["4200:8080"]
-volumes: { pgdata: {} }
+    build: ${UI_SRC:-./src/cancellation-ui}
+    image: nira/cancellation-ui:local
+    restart: unless-stopped
+    depends_on:
+      service: { condition: service_healthy }
+    environment:
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8081}
+      KEYCLOAK_REALM: nira
+      KEYCLOAK_CLIENT_ID: cancellation-ui
+      SUPERSET_PUBLIC_URL: ${SUPERSET_PUBLIC_URL:-http://localhost:8088}
+      REPORTS_ENABLED: ${REPORTS_ENABLED:-false}      # true only after dashboards exist and their ids are listed below
+      REPORT_DASHBOARDS: ${REPORT_DASHBOARDS:-[]}
+      API_UPSTREAM: http://service:8080
+    ports: ["${UI_PORT:-4200}:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/config.json >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata: {}
+  documents: {}
