@@ -1,0 +1,24 @@
+# Local development only. Not production. Untested in the authoring environment (no Docker daemon).
+# Needs a Keycloak realm; set OIDC_ISSUER_URI / KEYCLOAK_* in .env (see .env.example).
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_DB: cancellation, POSTGRES_USER: cancellation, POSTGRES_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD}" }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U cancellation"], interval: 5s, retries: 10 }
+  service:
+    build: ../../cancellation-service
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/cancellation
+      DB_USER: cancellation
+      DB_PASSWORD: "${DB_PASSWORD}"
+      OIDC_ISSUER_URI: "${OIDC_ISSUER_URI:?set OIDC_ISSUER_URI}"
+      DIRECTORY_TYPE: "${DIRECTORY_TYPE:-static}"
+      INTEGRATION_MODE: stub
+      CORS_ORIGINS: http://localhost:4200
+    ports: ["8080:8080"]
+  ui:
+    build: ../../cancellation-ui
+    ports: ["4200:8080"]
+volumes: { pgdata: {} }

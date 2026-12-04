@@ -1,0 +1,80 @@
+# Starting point, not validated against a cluster. Fill image, hostnames and secrets via your secret store.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: cancellation-service }
+data:
+  DB_URL: jdbc:postgresql://postgres.example.svc:5432/cancellation
+  OIDC_ISSUER_URI: https://keycloak.example.org/realms/nira
+  DIRECTORY_TYPE: keycloak
+  KEYCLOAK_URL: https://keycloak.example.org
+  KEYCLOAK_REALM: nira
+  CORS_ORIGINS: https://cancellation.example.org
+  INTEGRATION_MODE: none        # real adapters are not implemented; the service will not start until they are (or stub is set for non-production)
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: cancellation-service, labels: { app: cancellation-service } }
+spec:
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: cancellation-service } }
+  template:
+    metadata:
+      labels: { app: cancellation-service }
+      annotations: { prometheus.io/scrape: "false" }   # /actuator/prometheus needs the admin role; scrape through a ServiceMonitor with credentials
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: registry.example.org/cancellation-service:0.1.0
+          ports: [{ containerPort: 8080 }]
+          envFrom: [{ configMapRef: { name: cancellation-service } }, { secretRef: { name: cancellation-service } }]   # secret: DB_USER, DB_PASSWORD, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET, SUPERSET_*
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: 8080 }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness, port: 8080 }, initialDelaySeconds: 30, periodSeconds: 15 }
+          startupProbe: { httpGet: { path: /actuator/health/liveness, port: 8080 }, failureThreshold: 30, periodSeconds: 5 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 1Gi } }   # sizing is a guess: tune after load testing
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }, { name: docs, mountPath: /data/documents }]
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: docs, emptyDir: {} }   # replace with a shared volume until an object-store adapter exists; documents are lost with an emptyDir
+---
+apiVersion: v1
+kind: Service
+metadata: { name: cancellation-service }
+spec: { selector: { app: cancellation-service }, ports: [{ port: 80, targetPort: 8080 }] }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: cancellation-service }
+spec: { minAvailable: 1, selector: { matchLabels: { app: cancellation-service } } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: cancellation-service }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: cancellation-service }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: cancellation-service }
+spec:
+  podSelector: { matchLabels: { app: cancellation-service } }
+  policyTypes: [Ingress]
+  ingress: [{ ports: [{ port: 8080 }] }]     # restrict `from` to the ingress controller namespace in your cluster
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: cancellation, annotations: { nginx.ingress.kubernetes.io/proxy-body-size: 12m } }
+spec:
+  tls: [{ hosts: [cancellation.example.org], secretName: cancellation-tls }]
+  rules:
+    - host: cancellation.example.org
+      http:
+        paths:
+          - { path: /api, pathType: Prefix, backend: { service: { name: cancellation-service, port: { number: 80 } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: cancellation-ui, port: { number: 80 } } } }
