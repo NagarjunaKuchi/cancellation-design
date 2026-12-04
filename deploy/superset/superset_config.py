@@ -15,6 +15,4 @@ GUEST_TOKEN_JWT_EXP_SECONDS = 300
 # Allow the UI origin to embed dashboards (demo: plain HTTP, so Talisman is off).
 TALISMAN_ENABLED = False
 HTTP_HEADERS = {}
-ENABLE_CORS = True
-CORS_OPTIONS = {"supports_credentials": True, "allow_headers": ["*"], "resources": ["*"], "origins": [os.environ.get("UI_PUBLIC_URL", "http://localhost:4200")]}
 WTF_CSRF_ENABLED = True

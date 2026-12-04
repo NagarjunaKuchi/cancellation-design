@@ -12,10 +12,10 @@ Last updated 05-Dec-2026.
 |---|---|
 | MOSIP / ID Repository / IDA / SMS / e-mail adapters | only ports and log-only stubs; **required before go-live** |
 | S3/MinIO document adapter | not built (local filesystem only) |
-| Keycloak directory adapter and token flow against NIRA's realm | written, never run |
+| Keycloak directory adapter against NIRA's realm | written, never run (token validation against the demo realm was run) |
 | Superset embedding, guest tokens, dashboards | written, never run; no dashboards authored |
 | UI against a live service/Keycloak; browser tests (Playwright) | not run |
-| Docker images, one-command compose stack (`deploy/up.sh`), Kubernetes manifests | written; compose file validated with `docker compose config` only; nothing built or started (no Docker daemon or cluster available) |
+| One-command compose stack (`deploy/up.sh`), Kubernetes manifests | **Run once in a sandbox** (pre-built service jar and UI `dist` copied into the images because the sandbox could not reach the Maven/npm proxies from inside builds): all containers healthy; Keycloak realm import and password login; `/me`; intake, assignment, notice, stale-version 409, cancellation to CANCELLED; outbox stubs SENT; reporting role isolation; Superset registers the read-only database. **Not verified:** the real service/UI Dockerfile builds, `up.sh` on a clean machine, browser login (PKCE) through the UI, Superset dashboards/guest tokens, `DIRECTORY_TYPE=keycloak`, Kubernetes manifests |
 | OpenAPI document | not generated |
 | Event archival job, backup/restore, DR | not built / not configured |
 | Load and performance testing | not done; no capacity claim is made |

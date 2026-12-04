@@ -74,7 +74,7 @@ services:
       SUPERSET_DASHBOARDS: ${SUPERSET_DASHBOARDS:-}
     volumes: [documents:/data/documents]
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -96,7 +96,10 @@ services:
     entrypoint: ["bash", "/reporting-login.sh"]
 
   superset-init:
-    image: ${SUPERSET_IMAGE:-apache/superset:4.1.2}
+    build:
+      context: ./superset
+      args: { SUPERSET_IMAGE: "${SUPERSET_IMAGE:-apache/superset:4.1.2}" }
+    image: nira/superset:local
     depends_on:
       postgres: { condition: service_healthy }
       reporting-login: { condition: service_completed_successfully }
@@ -114,14 +117,14 @@ services:
     entrypoint: ["bash", "-c"]
     command:
       - |
-        set -u
+        set -eu
         superset db upgrade
-        superset fab create-admin --username admin --firstname Admin --lastname Admin --email admin@demo.invalid --password "$$SUPERSET_ADMIN_PASSWORD" || echo "admin user exists or could not be created"
+        superset fab create-admin --username admin --firstname Admin --lastname Admin --email admin@demo.invalid --password "$$SUPERSET_ADMIN_PASSWORD" || echo "admin user exists or could not be created"   # fails harmlessly on a re-run
         superset init
         superset set-database-uri -d "Cancellation (read-only)" -u "$$CANCELLATION_RO_URI" || echo "WARNING: could not register the reporting database; add it in Superset (Settings > Database Connections)"
 
   superset:
-    image: ${SUPERSET_IMAGE:-apache/superset:4.1.2}
+    image: nira/superset:local
     restart: unless-stopped
     depends_on:
       superset-init: { condition: service_completed_successfully }
