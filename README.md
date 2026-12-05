@@ -10,6 +10,9 @@ Design and operations documents for the NIRA NSIS Cancellation Services portal (
 
 ## Run everything with one command
 
+**Windows:** install Docker Desktop (WSL2 backend) and Git, then in PowerShell run `cd deploy; .\up.ps1` (stop with `.\down.ps1`, `-Purge` deletes data). Git Bash or WSL2 with `./up.sh` also works. If you cloned this repo before `.gitattributes` was added, run `git add --renormalize .` or re-clone, otherwise the mounted `.sh` files keep CRLF endings and the database and reporting init steps fail. **Not yet run on Windows** - written from the Linux-tested `up.sh`; report any failure.
+
+
 Requires Docker with Compose v2 and git.
 
 ```bash
