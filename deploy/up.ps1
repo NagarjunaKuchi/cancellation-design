@@ -11,8 +11,17 @@ docker compose version *> $null; if ($LASTEXITCODE) { throw "Docker Compose v2 i
 docker info *> $null; if ($LASTEXITCODE) { throw 'The Docker daemon is not running - start Docker Desktop' }
 
 function New-Secret([int]$n = 24) {
-  $chars = [char[]]([char]'A'..[char]'Z' + [char]'a'..[char]'z' + [char]'0'..[char]'9')
-  -join (1..$n | ForEach-Object { $chars[[System.Security.Cryptography.RandomNumberGenerator]::GetInt32($chars.Length)] })
+  # Works on Windows PowerShell 5.1 (.NET Framework) and PowerShell 7: random bytes, rejection sampling so no character is favoured
+  $chars = [char[]](48..57 + 65..90 + 97..122)
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $sb = New-Object System.Text.StringBuilder
+  $buf = New-Object byte[] 1
+  while ($sb.Length -lt $n) {
+    $rng.GetBytes($buf)
+    if ($buf[0] -lt 248) { [void]$sb.Append($chars[$buf[0] % 62]) }
+  }
+  $rng.Dispose()
+  $sb.ToString()
 }
 
 if (-not (Test-Path .env)) {
