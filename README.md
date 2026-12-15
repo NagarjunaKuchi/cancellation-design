@@ -36,6 +36,7 @@ Starts PostgreSQL, Keycloak (realm `nira`, application roles and eight demo user
 | 08 | [BRD traceability](docs/08-traceability.md) | generated |
 | 09 | [Assumptions and open questions](docs/09-open-questions.md) | written |
 | 10 | [Status and remaining work](docs/10-status.md) | written |
+| 11 | [Technical API development document](docs/11-technical-api-documentation.md) | written; examples run against the sandbox stack |
 
 `reference/requirements/` holds the BRD analysis workbooks. `deploy/` holds compose, Kubernetes and SQL files. `tools/` regenerates the generated documents: `python3 tools/gen_docs.py <service_repo> <this_repo> <psql args>`.
 
