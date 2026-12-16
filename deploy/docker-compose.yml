@@ -193,8 +193,8 @@ services:
       EMBED_DOMAINS: ${UI_PUBLIC_URL:-http://localhost:4200}
       FIXED_EMBEDDED_ID: ${SUPERSET_DASHBOARDS:-0f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f}
       SUPERSET_META_URI: postgresql://superset:${SUPERSET_DB_PASSWORD}@postgres:5432/superset
-    volumes: ["${SERVICE_SRC:-./src/cancellation-service}/superset/provision_dashboards.py:/app/provision_dashboards.py:ro"]
-    entrypoint: ["python", "/app/provision_dashboards.py"]
+    volumes: ["${SERVICE_SRC:-./src/cancellation-service}/superset:/prov:ro"]     # a folder, not the single file: a stale clone then gives a clear "file not found" instead of a mount error
+    entrypoint: ["python", "/prov/provision_dashboards.py"]
 
   ui:
     build: ${UI_SRC:-./src/cancellation-ui}
