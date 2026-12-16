@@ -9,7 +9,7 @@ jobs:
         run: bash -n deploy/up.sh && bash -n deploy/down.sh && bash -n deploy/postgres/reporting-login.sh && bash -n deploy/postgres/10-superset-db.sh
       - name: Compose file is valid
         working-directory: deploy
-        env: { DB_PASSWORD: x, SUPERSET_DB_PASSWORD: x, SUPERSET_RO_PASSWORD: x, SUPERSET_SECRET_KEY: x, SUPERSET_GUEST_TOKEN_SECRET: x, SUPERSET_ADMIN_PASSWORD: x, KEYCLOAK_ADMIN_PASSWORD: x, KEYCLOAK_SERVICE_SECRET: x, DEMO_USER_PASSWORD: x }
+        env: { DB_PASSWORD: x, SUPERSET_DB_PASSWORD: x, SUPERSET_RO_PASSWORD: x, SUPERSET_SECRET_KEY: x, SUPERSET_GUEST_TOKEN_SECRET: x, SUPERSET_ADMIN_PASSWORD: x, KEYCLOAK_ADMIN_PASSWORD: x, KEYCLOAK_SERVICE_SECRET: x, DEMO_USER_PASSWORD: x, MINIO_ROOT_PASSWORD: x, MINIO_KMS_KEY: x }
         run: docker compose config -q
       - name: Generated realm and users are current
         run: python3 tools/gen_stack_users.py /tmp/gen && diff -r --exclude=themes /tmp/gen/keycloak deploy/keycloak
