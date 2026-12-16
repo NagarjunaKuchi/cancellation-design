@@ -68,6 +68,7 @@ services:
       KEYCLOAK_CLIENT_ID: cancellation-service
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_SERVICE_SECRET}
       INTEGRATION_MODE: stub            # log-only; no real ID-system calls are made
+      INTERVIEW_VALIDITY_DAYS: ${INTERVIEW_VALIDITY_DAYS:-30}   # days a Flag for Interview stays valid
       CORS_ORIGINS: ${UI_PUBLIC_URL:-http://localhost:4200}
       SUPERSET_URL: http://superset:8088
       SUPERSET_USER: admin
