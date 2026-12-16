@@ -1,7 +1,7 @@
 # One-command stack: PostgreSQL, Keycloak, Apache Superset, the service and the UI.  Start it with ./up.sh
 #
-# DEMO / EVALUATION ONLY: Keycloak runs in dev mode over plain HTTP, the integrations to MOSIP / ID Repository / IDA /
-# SMS / e-mail are log-only stubs, and the user directory is the static list in keycloak/static-users.env.
+# DEMO / EVALUATION ONLY: Keycloak runs in dev mode over plain HTTP, the integrations to MOSIP / ID Repository / IDA
+# are log-only stubs (SMS / e-mail go to a dev notifier that only records them), and the user directory is the static list in keycloak/static-users.env.
 # Not validated by running (the authoring environment has no Docker daemon). See ../docs/06-operations.md.
 name: nira-cancellation
 
@@ -55,6 +55,8 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       keycloak: { condition: service_healthy }
+      minio: { condition: service_started }
+      notifier: { condition: service_healthy }
     env_file: [./keycloak/static-users.env]
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/cancellation
@@ -68,12 +70,21 @@ services:
       KEYCLOAK_CLIENT_ID: cancellation-service
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_SERVICE_SECRET}
       INTEGRATION_MODE: stub            # log-only; no real ID-system calls are made
+      NOTIFIER: mosip                   # SMS/e-mail go to the dev notifier below (a stand-in for MOSIP's notification service)
+      NOTIFY_BASE_URL: http://notifier:8083/v1/notifier
+      STORAGE_TYPE: s3                  # documents in MinIO, encrypted server-side
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: cancellation-documents
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-csadmin}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?run ./up.sh to create .env}
+      S3_ENCRYPTION: SSE_S3
+      S3_CREATE_BUCKET: "true"          # dev only; production buckets are created by the platform
       INTERVIEW_VALIDITY_DAYS: ${INTERVIEW_VALIDITY_DAYS:-30}   # days a Flag for Interview stays valid
       CORS_ORIGINS: ${UI_PUBLIC_URL:-http://localhost:4200}
       SUPERSET_URL: http://superset:8088
       SUPERSET_USER: admin
       SUPERSET_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?}
-      SUPERSET_DASHBOARDS: ${SUPERSET_DASHBOARDS:-}
+      SUPERSET_DASHBOARDS: ${SUPERSET_DASHBOARDS:-0f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f}
     volumes: [documents:/data/documents]
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
@@ -141,19 +152,62 @@ services:
       retries: 20
       start_period: 60s
 
+  # Document store (S3-compatible). Objects are encrypted server-side: the service asks for SSE-S3 and MinIO encrypts with the KMS key below.
+  # DEV ONLY: single node, root credentials used by the service, key held in .env. Production: see ../README of cancellation-service (helm).
+  minio:
+    image: ${MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z}
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-csadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run ./up.sh to create .env}
+      MINIO_KMS_SECRET_KEY: cs-dev-key:${MINIO_KMS_KEY:?run ./up.sh to create .env}
+    volumes: [miniodata:/data]
+    ports: ["127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"]
+
+  # Dev stand-in for MOSIP's kernel-notification-service: same request/response contract, keeps what it receives (GET /messages).
+  notifier:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    command: ["python", "/app/notifier_mock.py"]
+    volumes: [./notifier-mock/notifier_mock.py:/app/notifier_mock.py:ro]
+    ports: ["127.0.0.1:${NOTIFIER_PORT:-8083}:8083"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8083/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot: creates the Overview dashboard (statistics only, no NIN/AIN) and gives it the fixed embedded id the service and UI are configured with.
+  superset-dashboards:
+    image: nira/superset:local
+    depends_on:
+      superset: { condition: service_healthy }
+      service: { condition: service_healthy }
+    restart: "no"
+    environment:
+      SS: http://superset:8088
+      PW: ${SUPERSET_ADMIN_PASSWORD}
+      EMBED_DOMAINS: ${UI_PUBLIC_URL:-http://localhost:4200}
+      FIXED_EMBEDDED_ID: ${SUPERSET_DASHBOARDS:-0f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f}
+      SUPERSET_META_URI: postgresql://superset:${SUPERSET_DB_PASSWORD}@postgres:5432/superset
+    volumes: ["${SERVICE_SRC:-./src/cancellation-service}/superset/provision_dashboards.py:/app/provision_dashboards.py:ro"]
+    entrypoint: ["python", "/app/provision_dashboards.py"]
+
   ui:
     build: ${UI_SRC:-./src/cancellation-ui}
     image: nira/cancellation-ui:local
     restart: unless-stopped
     depends_on:
       service: { condition: service_healthy }
+      superset-dashboards: { condition: service_completed_successfully }
     environment:
       KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8081}
       KEYCLOAK_REALM: nira
       KEYCLOAK_CLIENT_ID: cancellation-ui
       SUPERSET_PUBLIC_URL: ${SUPERSET_PUBLIC_URL:-http://localhost:8088}
-      REPORTS_ENABLED: ${REPORTS_ENABLED:-false}      # true only after dashboards exist and their ids are listed below
-      REPORT_DASHBOARDS: ${REPORT_DASHBOARDS:-[]}
+      REPORTS_ENABLED: ${REPORTS_ENABLED:-true}       # set false to hide the Reports menu
+      REPORT_DASHBOARDS: ${REPORT_DASHBOARDS:-[{"id":"0f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f","label":"Overview"}]}
       API_UPSTREAM: http://service:8080
     ports: ["${UI_PORT:-4200}:8080"]
     healthcheck:
@@ -164,4 +218,5 @@ services:
 
 volumes:
   pgdata: {}
-  documents: {}
+  documents: {}        # no longer used by the service (documents are in MinIO); kept so existing data is not dropped
+  miniodata: {}

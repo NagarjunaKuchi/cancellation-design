@@ -10,6 +10,12 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker Des
 docker compose version *> $null; if ($LASTEXITCODE) { throw "Docker Compose v2 is required ('docker compose')" }
 docker info *> $null; if ($LASTEXITCODE) { throw 'The Docker daemon is not running - start Docker Desktop' }
 
+function New-KmsKey {
+  # 32 random bytes, base64: the MinIO server-side-encryption key for the dev store
+  $b = New-Object byte[] 32
+  $r = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); $r.Dispose()
+  [Convert]::ToBase64String($b)
+}
 function New-Secret([int]$n = 24) {
   # Works on Windows PowerShell 5.1 (.NET Framework) and PowerShell 7: random bytes, rejection sampling so no character is favoured
   $chars = [char[]](48..57 + 65..90 + 97..122)
@@ -31,8 +37,12 @@ if (-not (Test-Path .env)) {
     "DB_PASSWORD=$(New-Secret)", "SUPERSET_DB_PASSWORD=$(New-Secret)", "SUPERSET_RO_PASSWORD=$(New-Secret)",
     "SUPERSET_SECRET_KEY=$(New-Secret 42)", "SUPERSET_GUEST_TOKEN_SECRET=$(New-Secret 42)",
     "SUPERSET_ADMIN_PASSWORD=$(New-Secret)", "KEYCLOAK_ADMIN_PASSWORD=$(New-Secret)",
-    "KEYCLOAK_SERVICE_SECRET=$(New-Secret 32)", "DEMO_USER_PASSWORD=$(New-Secret 14)")
+    "KEYCLOAK_SERVICE_SECRET=$(New-Secret 32)", "DEMO_USER_PASSWORD=$(New-Secret 14)",
+    "MINIO_ROOT_PASSWORD=$(New-Secret)", "MINIO_KMS_KEY=$(New-KmsKey)")
   [System.IO.File]::WriteAllLines("$PSScriptRoot/.env", $lines, (New-Object System.Text.UTF8Encoding($false)))
+} elseif (-not (Select-String -Path .env -Pattern '^MINIO_ROOT_PASSWORD=' -Quiet)) {
+  Write-Host 'Adding the document-store (MinIO) secrets to your existing .env'
+  [System.IO.File]::AppendAllText("$PSScriptRoot/.env", "MINIO_ROOT_PASSWORD=$(New-Secret)`nMINIO_KMS_KEY=$(New-KmsKey)`n")
 }
 
 New-Item -ItemType Directory -Force $src | Out-Null
@@ -57,6 +67,8 @@ Stack is up.
 Demo users (all with password $($e.DEMO_USER_PASSWORD)):
   submitter  legal1  legal2  supervisor  district1  director  admin  auditor
 
-Integrations to MOSIP / ID Repository / IDA / SMS / e-mail are log-only stubs: no real ID is stop-listed.
+Integrations to MOSIP / ID Repository / IDA are log-only stubs: no real ID is stop-listed.
+Documents are stored encrypted in MinIO (console http://localhost:9001, user csadmin / MINIO_ROOT_PASSWORD in .env).
+SMS / e-mail go to a dev notifier that only records them: http://localhost:8083/messages
 Stop with .\down.ps1   (add -Purge to also delete the data volumes)
 "@

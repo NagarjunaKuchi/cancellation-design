@@ -29,6 +29,8 @@ SUPERSET_ADMIN_PASSWORD=$(secret)
 KEYCLOAK_ADMIN_PASSWORD=$(secret)
 KEYCLOAK_SERVICE_SECRET=$(secret 32)
 DEMO_USER_PASSWORD=$(secret 14)
+MINIO_ROOT_PASSWORD=$(secret)
+MINIO_KMS_KEY=$(head -c 32 /dev/urandom | base64)
 # Optional overrides (defaults shown)
 #UI_PORT=4200
 #KEYCLOAK_PORT=8081
@@ -36,10 +38,13 @@ DEMO_USER_PASSWORD=$(secret 14)
 #UI_PUBLIC_URL=http://localhost:4200
 #KEYCLOAK_PUBLIC_URL=http://localhost:8081
 #SUPERSET_PUBLIC_URL=http://localhost:8088
-#REPORTS_ENABLED=false
-#REPORT_DASHBOARDS=[]
+#REPORTS_ENABLED=true
+#MINIO_IMAGE=quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
 #SUPERSET_DASHBOARDS=
 ENV
+elif ! grep -q '^MINIO_ROOT_PASSWORD=' .env; then
+  echo "Adding the document-store (MinIO) secrets to your existing .env"
+  printf 'MINIO_ROOT_PASSWORD=%s\nMINIO_KMS_KEY=%s\n' "$(secret)" "$(head -c 32 /dev/urandom | base64)" >> .env
 fi
 
 mkdir -p "$SRC"
@@ -65,6 +70,8 @@ Stack is up.
 Demo users (all with password ${DEMO_USER_PASSWORD}):
   submitter  legal1  legal2  supervisor  district1  director  admin  auditor
 
-Integrations to MOSIP / ID Repository / IDA / SMS / e-mail are log-only stubs: no real ID is stop-listed.
+Integrations to MOSIP / ID Repository / IDA are log-only stubs: no real ID is stop-listed.
+Documents are stored encrypted in MinIO (console http://localhost:${MINIO_CONSOLE_PORT:-9001}, user csadmin / MINIO_ROOT_PASSWORD in .env).
+SMS / e-mail go to a dev notifier that only records them: http://localhost:${NOTIFIER_PORT:-8083}/messages
 Stop with ./down.sh   (add --purge to also delete the data volumes)
 MSG
