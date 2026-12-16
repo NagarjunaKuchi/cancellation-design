@@ -1,0 +1,58 @@
+# Values for the official Apache Superset chart:  helm repo add superset https://apache.github.io/superset
+#   helm upgrade --install superset superset/superset --version 0.14.3 -n reporting -f values-production.yaml
+# Chart 0.14.3 ships Superset 4.1.2, the version used in the sandbox. Keep chart, image and config on the same version.
+image:
+  repository: ghcr.io/nagarjunakuchi/nira-superset      # built from deploy/superset/Dockerfile (Superset + PostgreSQL driver)
+  tag: "4.1.2-1"                                    # CI publishes 4.1.2-<run number>; pin the one you deploy
+  pullPolicy: IfNotPresent
+
+# Secrets: create the Secret yourself (keys below) and reference it; never put values here.
+#   SUPERSET_SECRET_KEY, GUEST_TOKEN_JWT_SECRET, DB_PASS (Superset metadata DB), SUPERSET_ADMIN_PASSWORD, CANCELLATION_RO_URI
+#   CANCELLATION_RO_URI = postgresql+psycopg2://superset_ro:<password>@<host>:5432/cancellation   (read-only login, see docs/07-reporting.md)
+envFromSecrets: [superset-secrets]
+
+extraEnv:
+  SUPERSET_PUBLIC_URL: https://superset.example.org
+  UI_PUBLIC_URL: https://cancellation.example.org       # the only origin allowed to embed dashboards
+
+# External PostgreSQL for Superset's own metadata (not the cancellation database) and a bundled Redis for cache.
+postgresql: { enabled: false }
+redis: { enabled: true }
+supersetNode:
+  connections:
+    db_host: postgres.example.svc
+    db_port: "5432"
+    db_user: superset
+    db_name: superset
+    db_pass: ""                                          # supplied through DB_PASS in the Secret
+  replicaCount: 2
+init:
+  createAdmin: true
+  adminUser: { username: admin, firstname: Admin, lastname: Admin, email: admin@example.org, password: '"$SUPERSET_ADMIN_PASSWORD"' }   # expanded by the shell in the init job from the Secret; change it after first login
+  loadExamples: false
+
+ingress:
+  enabled: true
+  ingressClassName: ""
+  hosts: [superset.example.org]
+  tls: [{ secretName: superset-tls, hosts: [superset.example.org] }]
+
+# Appended to the chart's superset_config.py. Embedding for the portal, guest role, and CSP limited to the portal origin.
+configOverrides:
+  embedding: |
+    import os
+    FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True}
+    GUEST_ROLE_NAME = "Gamma"          # TODO before go-live: a role limited to the reporting database and the overview dashboard
+    GUEST_TOKEN_JWT_SECRET = os.environ["GUEST_TOKEN_JWT_SECRET"]
+    GUEST_TOKEN_JWT_ALGO = "HS256"
+    GUEST_TOKEN_HEADER_NAME = "X-GuestToken"
+    GUEST_TOKEN_JWT_EXP_SECONDS = 300
+    TALISMAN_ENABLED = True
+    TALISMAN_CONFIG = {
+        "force_https": False,          # TLS ends at the ingress
+        "content_security_policy": {"frame-ancestors": [os.environ["UI_PUBLIC_URL"]], "default-src": ["'self'"], "img-src": ["'self'", "data:"],
+                                    "style-src": ["'self'", "'unsafe-inline'"], "script-src": ["'self'", "'unsafe-eval'"], "connect-src": ["'self'"]},
+    }
+    SESSION_COOKIE_SAMESITE = "None"   # the embedded iframe is cross-site to the portal
+    SESSION_COOKIE_SECURE = True
+    WTF_CSRF_ENABLED = True

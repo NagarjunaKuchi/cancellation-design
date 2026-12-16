@@ -11,3 +11,10 @@
 **Row-level security:** currently every role allowed to view reports sees all rows, so the `rls` list is empty. When a scoped role is added, build its RLS clause in `ReportController`, never in the browser.
 
 **Unverified:** nothing here has run against a live Superset. Verify: guest-token request shape and CSRF handling for your Superset version, embedded SDK version compatibility, SSO between Keycloak and Superset if direct access is wanted, and performance on production volumes. Superset moves fast between versions: pin one.
+
+
+## Update (2026-12-16): go-live scope
+* Scope for go-live is **basic statistics** (how many applications, by status/reason/entity/submitter, interview and notice counts). Individual-level reports are out of scope: dashboards use the `v_rpt_submissions` and `v_rpt_stages` views (migration V6), which have **no NIN/AIN and no application id**.
+* Reports are behind a switch: `REPORTS_ENABLED=false` (UI) until the dashboard id is configured.
+* Production deployment and runbook: `deploy/superset/README.md`. The CSRF handling of the guest-token call was fixed and checked once against Superset 4.1.2 in the sandbox; this replaces the "unverified" note above for that call only.
+* Open: a restricted guest role, SSO from Keycloak (not done; Superset's own admin login remains), and the next set of dashboards.
