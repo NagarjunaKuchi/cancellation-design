@@ -152,10 +152,12 @@ services:
       retries: 20
       start_period: 60s
 
+  # Document store (S3-compatible). MinIO no longer publishes community images (quay.io / Docker Hub refuse pulls), so the default is Chainguard's free build of the
+  # MinIO community source; override with MINIO_IMAGE (e.g. your own build, or your organisation's registry copy). Production uses the platform's existing object store.
   # Document store (S3-compatible). Objects are encrypted server-side: the service asks for SSE-S3 and MinIO encrypts with the KMS key below.
   # DEV ONLY: single node, root credentials used by the service, key held in .env. Production: see ../README of cancellation-service (helm).
   minio:
-    image: ${MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z}
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:

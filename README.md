@@ -20,7 +20,7 @@ cd deploy && ./up.sh      # first run: generates secrets in .env, fetches the tw
 ./down.sh                 # stop;  ./down.sh --purge  also deletes the data
 ```
 
-Starts PostgreSQL, Keycloak (realm `nira`, application roles and eight demo users imported), MinIO (documents, encrypted server-side), a dev notifier (records SMS / e-mail instead of sending), Apache Superset with the "Cancellation - Overview" dashboard created automatically, the service and the UI (Reports menu on); prints the URLs and the generated passwords. This is a **demo / evaluation stack**: Keycloak in dev mode over HTTP, ID-system calls are log-only stubs, MinIO is a single node with a key kept in `.env`. The MinIO image has not been started by the author (it could not be pulled in the sandbox); see [06 Operations](docs/06-operations.md#one-command-stack).
+Starts PostgreSQL, Keycloak (realm `nira`, application roles and eight demo users imported), MinIO (documents, encrypted server-side), a dev notifier (records SMS / e-mail instead of sending), Apache Superset with the "Cancellation - Overview" dashboard created automatically, the service and the UI (Reports menu on); prints the URLs and the generated passwords. This is a **demo / evaluation stack**: Keycloak in dev mode over HTTP, ID-system calls are log-only stubs, MinIO is a single node with a key kept in `.env`. The MinIO image is Chainguard's build (MinIO withdrew its own); see [06 Operations](docs/06-operations.md#one-command-stack).
 
 ## Documents
 

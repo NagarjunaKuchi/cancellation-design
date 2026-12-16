@@ -39,7 +39,7 @@ MINIO_KMS_KEY=$(head -c 32 /dev/urandom | base64)
 #KEYCLOAK_PUBLIC_URL=http://localhost:8081
 #SUPERSET_PUBLIC_URL=http://localhost:8088
 #REPORTS_ENABLED=true
-#MINIO_IMAGE=quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+#MINIO_IMAGE=cgr.dev/chainguard/minio:latest
 #SUPERSET_DASHBOARDS=
 ENV
 elif ! grep -q '^MINIO_ROOT_PASSWORD=' .env; then
