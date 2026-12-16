@@ -10,7 +10,8 @@ Last updated 05-Dec-2026.
 ## Not verified / not done
 | Item | State |
 |---|---|
-| MOSIP / ID Repository / IDA / SMS / e-mail adapters | only ports and log-only stubs; **required before go-live** |
+| MOSIP / ID Repository / IDA adapters | only ports and log-only stubs; **required before go-live** |
+| SMS / e-mail adapter | built (2026-12-16) for MOSIP kernel-notification-service; tested against a local fake only. Not run against NIRA's service: auth scheme, roles, ids unverified; success = accepted, not delivered |
 | S3/MinIO document adapter | built (2026-12-16): single bucket, UUID keys, server-side encryption. Tested against LocalStack only (MinIO could not be pulled in the sandbox); real MinIO and encryption at rest **not verified**. Retention rule and bucket lifecycle still to decide |
 | Keycloak directory adapter against NIRA's realm | written, never run (token validation against the demo realm was run) |
 | Superset embedding, guest tokens, dashboards | written, never run; no dashboards authored |
