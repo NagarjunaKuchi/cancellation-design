@@ -35,7 +35,7 @@ users.append({"username": "service-account-cancellation-service", "enabled": Tru
               "clientRoles": {"realm-management": ["view-users", "query-users", "view-realm"]}})
 
 realm = {
-    "realm": REALM, "enabled": True, "displayName": "NIRA Cancellation (demo)", "sslRequired": "none",
+    "realm": REALM, "enabled": True, "displayName": "NIRA Cancellation (demo)", "loginTheme": "nira", "sslRequired": "none",
     "registrationAllowed": False, "bruteForceProtected": True, "accessTokenLifespan": 900,
     "roles": {"realm": [{"name": r, "description": "Application role"} for r in ROLES]},
     "clients": [

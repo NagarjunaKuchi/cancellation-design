@@ -12,4 +12,4 @@ jobs:
         env: { DB_PASSWORD: x, SUPERSET_DB_PASSWORD: x, SUPERSET_RO_PASSWORD: x, SUPERSET_SECRET_KEY: x, SUPERSET_GUEST_TOKEN_SECRET: x, SUPERSET_ADMIN_PASSWORD: x, KEYCLOAK_ADMIN_PASSWORD: x, KEYCLOAK_SERVICE_SECRET: x, DEMO_USER_PASSWORD: x }
         run: docker compose config -q
       - name: Generated realm and users are current
-        run: python3 tools/gen_stack_users.py /tmp/gen && diff -r /tmp/gen/keycloak deploy/keycloak
+        run: python3 tools/gen_stack_users.py /tmp/gen && diff -r --exclude=themes /tmp/gen/keycloak deploy/keycloak
