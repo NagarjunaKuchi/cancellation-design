@@ -55,6 +55,13 @@ for repo in cancellation-service cancellation-ui; do
     git -C "$SRC/$repo" pull --ff-only
   fi
 done
+# An older clone lacks the dashboard script and the S3 / notifier code: refresh it once, and clear the empty folder Docker leaves for a missing bind-mounted file.
+PROV="$SRC/cancellation-service/superset/provision_dashboards.py"
+[ -d "$PROV" ] && rm -rf "$PROV"
+if [ ! -f "$PROV" ]; then
+  echo "Source clone is older than this deploy folder: pulling the latest cancellation-service and cancellation-ui"
+  for repo in cancellation-service cancellation-ui; do git -C "$SRC/$repo" pull --ff-only; done
+fi
 export SERVICE_SRC="$SRC/cancellation-service" UI_SRC="$SRC/cancellation-ui"
 
 docker compose up -d --build --wait --wait-timeout "${WAIT_TIMEOUT:-900}"

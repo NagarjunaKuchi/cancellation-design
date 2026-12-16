@@ -50,6 +50,13 @@ foreach ($repo in 'cancellation-service', 'cancellation-ui') {
   if (-not (Test-Path "$src/$repo/.git")) { git -c core.autocrlf=false clone --depth 1 "$gitBase/$repo.git" "$src/$repo"; if ($LASTEXITCODE) { throw "clone $repo failed" } }
   elseif ($env:UPDATE -eq '1') { git -C "$src/$repo" pull --ff-only }
 }
+# An older clone lacks the dashboard script and the S3 / notifier code: refresh it once, and clear the empty folder Docker leaves in place of a missing bind-mounted file.
+$prov = "$src/cancellation-service/superset/provision_dashboards.py"
+if (Test-Path $prov -PathType Container) { Remove-Item $prov -Force -Recurse }
+if (-not (Test-Path $prov -PathType Leaf)) {
+  Write-Host 'Source clone is older than this deploy folder: pulling the latest cancellation-service and cancellation-ui'
+  foreach ($repo in 'cancellation-service', 'cancellation-ui') { git -C "$src/$repo" pull --ff-only; if ($LASTEXITCODE) { throw "pull $repo failed" } }
+}
 $env:SERVICE_SRC = "$src/cancellation-service"; $env:UI_SRC = "$src/cancellation-ui"
 
 $timeout = if ($env:WAIT_TIMEOUT) { $env:WAIT_TIMEOUT } else { '900' }
