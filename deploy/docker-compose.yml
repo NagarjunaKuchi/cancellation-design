@@ -39,6 +39,7 @@ services:
       UI_PUBLIC_URL: ${UI_PUBLIC_URL:-http://localhost:4200}
     volumes:
       - ./keycloak/nira-realm.json:/opt/keycloak/data/import/nira-realm.json:ro
+      - ./keycloak/themes:/opt/keycloak/themes:ro      # NIRA login theme (matches the UI mockups)
     ports: ["${KEYCLOAK_PORT:-8081}:8080"]
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]

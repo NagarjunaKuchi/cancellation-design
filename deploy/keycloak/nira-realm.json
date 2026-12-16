@@ -2,6 +2,7 @@
   "realm": "nira",
   "enabled": true,
   "displayName": "NIRA Cancellation (demo)",
+  "loginTheme": "nira",
   "sslRequired": "none",
   "registrationAllowed": false,
   "bruteForceProtected": true,
