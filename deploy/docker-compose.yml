@@ -109,7 +109,7 @@ services:
     entrypoint: ["bash", "/reporting-login.sh"]
 
   superset-init:
-    build:
+    build: &superset-build
       context: ./superset
       args: { SUPERSET_IMAGE: "${SUPERSET_IMAGE:-apache/superset:4.1.2}" }
     image: nira/superset:local
@@ -137,6 +137,7 @@ services:
         superset set-database-uri -d "Cancellation (read-only)" -u "$$CANCELLATION_RO_URI" || echo "WARNING: could not register the reporting database; add it in Superset (Settings > Database Connections)"
 
   superset:
+    build: *superset-build        # so a plain `docker compose up` builds the image if it is missing instead of trying to pull it
     image: nira/superset:local
     restart: unless-stopped
     depends_on:
@@ -182,6 +183,7 @@ services:
 
   # One-shot: creates the Overview dashboard (statistics only, no NIN/AIN) and gives it the fixed embedded id the service and UI are configured with.
   superset-dashboards:
+    build: *superset-build
     image: nira/superset:local
     depends_on:
       superset: { condition: service_healthy }
