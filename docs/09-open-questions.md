@@ -25,3 +25,12 @@ Working decisions below were taken to keep moving. **None is client-confirmed.**
 10. Document rules: allowed types and size (pdf/jpg/png, 10 MB are working decisions); whether previously attached documents may satisfy a later requirement (today the required documents must be uploaded with the action).
 11. Performance targets (users, cases per day, response times) are not in the BRD; capacity numbers are not claimed.
 12. Accessibility standard to meet (WCAG level) and languages.
+
+## BRD gap review (2026-12-18) - working decisions, not client-confirmed
+
+| Topic | What we built | BRD reference | Needs from client / NIRA |
+|---|---|---|---|
+| No active officer | The case is saved and stays unassigned in the needed role (Legal Officer, Supervisor, District Officer, Executive Director); a job runs every minute (`cancellation.assignment.pickup-millis`) and gives waiting cases to the next active officer by round-robin. An administrator can also reassign by hand | 7.1 rules 5 and 7 | Whether a notification should go to supervisors/admins while a case waits; a queue for unassigned cases (not built) |
+| District return | The case returns to the person who sent it to the district (Legal Officer or Supervisor), remembered in the case attributes | 7.3.4 point 6 and note | Confirmation of this reading |
+| Owner | Whoever receives a case as Legal Officer becomes its owner, so an administrator's reassignment moves the owner; when the former officer is no longer active the case goes to the next active officer | 7.3.4 note, 7.1 rule 5 | Confirmation |
+| Cleared cases | A cleared case (Reject, Clear Interview Flag, Clear Notice) sends a `CLEAR_STOPLIST` request to the ID system through the lifecycle port. Only a log-only stub exists | 6.1 result 2, 6.2 rule 7, 6.3 and 6.4 step 9b | The real IDA/NSIS call, its authentication and payload |
