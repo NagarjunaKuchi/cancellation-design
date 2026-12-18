@@ -34,3 +34,12 @@ Working decisions below were taken to keep moving. **None is client-confirmed.**
 | District return | The case returns to the person who sent it to the district (Legal Officer or Supervisor), remembered in the case attributes | 7.3.4 point 6 and note | Confirmation of this reading |
 | Owner | Whoever receives a case as Legal Officer becomes its owner, so an administrator's reassignment moves the owner; when the former officer is no longer active the case goes to the next active officer | 7.3.4 note, 7.1 rule 5 | Confirmation |
 | Cleared cases | A cleared case (Reject, Clear Interview Flag, Clear Notice) sends a `CLEAR_STOPLIST` request to the ID system through the lifecycle port. Only a log-only stub exists | 6.1 result 2, 6.2 rule 7, 6.3 and 6.4 step 9b | The real IDA/NSIS call, its authentication and payload |
+
+## NIRA ID Repository adapters (2026-12-18) - working decisions, not client-confirmed
+
+| Topic | What we built | Needs from NIRA |
+|---|---|---|
+| Login | POST client id, secret key, app id to `/v1/authmanager/authenticate/clientidsecretkey`; the `Authorization` cookie is kept and sent back as a cookie; one new login on 401/403 | Confirmation that the service account may call identity read and update; the production host |
+| Validate / details | `GET /idrepository/v1/identity/idvid/<nin lower case>%40nin?type=all&idType=handle` (`&includeHistory=true` for details). "No record" (HTTP 404 or error code `IDR-IDC-007`) means not found | A real response sample: attribute names, `status` words (ACTIVATED assumed active), date format, how a deceased person shows, the handle for an AIN and how an AIN is recognised |
+| Deactivate | Reads the identity, skips when already deactivated, else `PATCH /idrepository/v1/identity/` with status DEACTIVATED, the uin and IDSchemaVersion read from the identity, and the case's application id as `registrationId` | What `registrationId` must hold; whether the update is applied at once or queued |
+| Stop-list set / clear, re-activate, status push | No API supplied. They fail (outbox retries, then dead-letters) unless `NSIS_UNSUPPORTED=skip` | The APIs, or the decision that these are not sent to NIRA |
