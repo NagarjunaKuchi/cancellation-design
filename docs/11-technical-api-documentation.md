@@ -1871,7 +1871,7 @@ Or run the whole stack: `deploy/up.sh` (Linux/macOS) or `deploy\up.ps1` (Windows
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_SCHEMA`, `DB_POOL_SIZE` | `jdbc:postgresql://localhost:5432/cancellation`, `cancellation`, *(empty)*, `public`, `20` | Database |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_SCHEMA`, `DB_POOL_SIZE` | `jdbc:postgresql://localhost:5432/cancellation`, `cancellation`, *(empty)*, `cancellation`, `20` | Database |
 | `OIDC_ISSUER_URI` | *(empty)* | Keycloak realm issuer; required for token validation |
 | `CORS_ORIGINS` | `http://localhost:4200` | Allowed browser origins |
 | `DIRECTORY_TYPE` | `keycloak` | `keycloak` or `static` |
@@ -2211,4 +2211,4 @@ The mappings below were extracted by script from `web/CaseController`, `Document
 **Result: 18 controller mappings found, 18 documented.** Additional non-controller routes documented: `/actuator/health/**`, `/actuator/info` (public) and `/actuator/prometheus` (§3.19). Also verified: no `@RestController` exists outside these four classes, and `SecurityConfig` denies every other path.
 
 
-> Update 2026-12-21: Flyway has been removed. Wherever this document says Flyway or `V1`-`V7` migrations, read: the scripts in the service repo's `db_scripts/nira_cancellation` folder, run by hand (see `db_scripts/README.MD`). A new table or column is a change to the object's `ddl/` file with a history line, agreed with the DBA, never an automatic migration.
+> Update 2026-12-21: Flyway has been removed. Wherever this document says Flyway or `V1`-`V7` migrations, read: the scripts in the service repo's `db_scripts/nira_cancellation` folder, run by hand (see `db_scripts/README.MD`). The database and the schema are both named `cancellation` (fixed in the scripts; `DB_SCHEMA` now defaults to `cancellation`). A new table or column is a change to the object's `ddl/` file with a history line, agreed with the DBA, never an automatic migration.
