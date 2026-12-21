@@ -12,7 +12,7 @@
 
 **Archival:** event partitions are monthly. Detach/archive per NIRA's retention rule (the 7-year setting is a placeholder). No automated archival job exists yet.
 
-**Release:** the database is changed only by hand-run scripts in the service repo's `db/` folder (no Flyway; see `db/README.md`): new numbered scripts, forward-only, run before the new version starts, and the service refuses to start if the tables do not match; the workflow is versioned separately so most business changes need no release. Rollback of code is a redeploy; rollback of a workflow is copy-to-draft + publish.
+**Release:** the database is changed only by hand-run scripts in the service repo's `db_scripts/nira_cancellation` folder (no Flyway; see `db_scripts/README.MD`): changes are agreed with the DBA, recorded in the object's header and run before the new version starts, and the service refuses to start if the tables do not match; the workflow is versioned separately so most business changes need no release. Rollback of code is a redeploy; rollback of a workflow is copy-to-draft + publish.
 
 **Runbook starters**
 * A case is stuck: open it, read the history and "available actions" (disabled reasons are shown). A wrong assignee: administrator `ADMIN_REASSIGN`.
