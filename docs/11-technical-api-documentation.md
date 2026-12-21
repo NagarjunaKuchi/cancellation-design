@@ -2209,3 +2209,6 @@ The mappings below were extracted by script from `web/CaseController`, `Document
 | 18 | PUT | `/api/v1/admin/ref-data/{type}/{code}` | `WorkflowController.upsertRefData` | yes | §3.18 | yes |
 
 **Result: 18 controller mappings found, 18 documented.** Additional non-controller routes documented: `/actuator/health/**`, `/actuator/info` (public) and `/actuator/prometheus` (§3.19). Also verified: no `@RestController` exists outside these four classes, and `SecurityConfig` denies every other path.
+
+
+> Update 2026-12-21: Flyway has been removed. Wherever this document says Flyway or `V1`-`V7` migrations, read: the numbered SQL scripts `00`-`07` in the service repo's `db/` folder, run by hand (see `db/README.md`). A new table or column is a new numbered script (`08_...sql`), never an edit to a script that has run.

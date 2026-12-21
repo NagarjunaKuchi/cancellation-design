@@ -17,6 +17,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/10-superset-db.sh:/docker-entrypoint-initdb.d/10-superset-db.sh:ro
+      - ./postgres/20-cancellation-schema.sh:/docker-entrypoint-initdb.d/20-cancellation-schema.sh:ro
+      - ${SERVICE_SRC:-./src/cancellation-service}/db:/cancellation-db:ro      # the service's DDL/DML scripts; run once, on an empty data volume only
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cancellation -d cancellation"]
       interval: 5s

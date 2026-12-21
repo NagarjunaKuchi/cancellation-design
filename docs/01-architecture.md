@@ -27,7 +27,7 @@ A request goes controller, service interface, implementation, Spring Data reposi
 | `service` | Service interfaces: `CaseService`, `ActionService`, `QueueService`, `DocumentService`, `WorkflowService`, `WorkflowAdminService`, `ReferenceDataService`, `AssignmentService`, `CaseHistoryService`, `OutboxService`, `TimerService`, `ReportService`, `CaseAccessPolicy` |
 | `service.impl` | Implementations. `ActionServiceImpl` is the workflow engine and the only code that changes a case |
 | `repository` | Spring Data JPA repositories (derived queries, JPQL, Specifications for queues). Native SQL only where JPA has no equivalent: `FOR UPDATE SKIP LOCKED`, advisory locks, the application-number function, partition upkeep |
-| `domain` | JPA entities, validated against the Flyway schema at startup (`ddl-auto: validate`) |
+| `domain` | JPA entities, validated against the schema built by the `db/*.sql` scripts at startup (`ddl-auto: validate`) |
 | `dto` | request and response records; entities never leave the service layer |
 | `scheduler` | triggers for outbox delivery and timers; the work is in the services |
 | `workflow` | typed definition model and validator |
