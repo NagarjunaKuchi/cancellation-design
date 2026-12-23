@@ -71,7 +71,12 @@ services:
       KEYCLOAK_REALM: nira
       KEYCLOAK_CLIENT_ID: cancellation-service
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_SERVICE_SECRET}
-      INTEGRATION_MODE: stub            # log-only; no real ID-system calls are made
+      INTEGRATION_MODE: ${INTEGRATION_MODE:-stub}   # stub = log-only; nsis = real calls to NIRA (cancelling a case deactivates the real ID)
+      NSIS_BASE_URL: ${NSIS_BASE_URL:-}             # NSIS_* are used only in nsis mode; set them in .env
+      NSIS_CLIENT_ID: ${NSIS_CLIENT_ID:-}
+      NSIS_SECRET_KEY: ${NSIS_SECRET_KEY:-}
+      NSIS_APP_ID: ${NSIS_APP_ID:-admin}
+      NSIS_UNSUPPORTED: ${NSIS_UNSUPPORTED:-fail}   # stop-list / status have no NIRA API yet: fail | skip
       NOTIFIER: mosip                   # SMS/e-mail go to the dev notifier below (a stand-in for MOSIP's notification service)
       NOTIFY_BASE_URL: http://notifier:8083/v1/notifier
       STORAGE_TYPE: s3                  # documents in MinIO, encrypted server-side
